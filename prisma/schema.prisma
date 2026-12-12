@@ -70,6 +70,7 @@ model Gift {
 model LoginToken {
   id        String    @id @default(cuid())
   email     String
+  kind      String    @default("LOGIN") // LOGIN | UPDATE (sent with an update so the link opens it signed in)
   tokenHash String    @unique
   expiresAt DateTime
   usedAt    DateTime?

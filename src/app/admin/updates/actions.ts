@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
+import { APP_URL } from "@/lib/config";
 import { buildUpdateEmail, sendEmail, sendUpdateToSupporters } from "@/lib/messaging";
 import { deletePhoto, savePhoto } from "@/lib/uploads";
 
@@ -119,7 +120,7 @@ async function publishAndMaybeSend(id: string, send: boolean) {
 async function sendTest(id: string) {
   const admin = await requireAdmin();
   const update = await db.update.findUniqueOrThrow({ where: { id }, include: { photos: { orderBy: { createdAt: "asc" } } } });
-  const email = await buildUpdateEmail(update, admin.unsubscribeToken, admin.name.split(" ")[0] ?? "");
+  const email = await buildUpdateEmail(update, admin.unsubscribeToken, admin.name.split(" ")[0] ?? "", `${APP_URL}/updates/${update.slug}`);
   const result = await sendEmail({ to: admin.email, ...email, subject: `[TEST] ${email.subject}` });
   redirect(`/admin/updates/${id}?notice=${result.status === "FAILED" ? "testfailed" : "test"}`);
 }

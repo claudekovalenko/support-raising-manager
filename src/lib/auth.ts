@@ -5,6 +5,7 @@ import { cache } from "react";
 import { db } from "./db";
 import { randomToken, sha256 } from "./crypto";
 import { adminEmails, APP_URL } from "./config";
+import { createLoginUrl } from "./login-link";
 import { sendEmail } from "./messaging";
 
 const SESSION_COOKIE = "srm_session";
@@ -21,21 +22,11 @@ export async function sendLoginLink(rawEmail: string, next = "/account") {
 
   // Basic throttle: at most 5 links per email per 15 minutes.
   const recent = await db.loginToken.count({
-    where: { email, createdAt: { gt: new Date(Date.now() - 15 * 60 * 1000) } },
+    where: { email, kind: "LOGIN", createdAt: { gt: new Date(Date.now() - 15 * 60 * 1000) } },
   });
   if (recent >= 5) return;
 
-  const token = randomToken();
-  await db.loginToken.create({
-    data: {
-      email,
-      tokenHash: sha256(token),
-      expiresAt: new Date(Date.now() + LOGIN_TOKEN_MINUTES * 60 * 1000),
-    },
-  });
-
-  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/account";
-  const url = `${APP_URL}/auth/verify?token=${encodeURIComponent(token)}&next=${encodeURIComponent(safeNext)}`;
+  const url = await createLoginUrl(email, next, LOGIN_TOKEN_MINUTES);
   await sendEmail({
     to: email,
     subject: "Your sign-in link",
