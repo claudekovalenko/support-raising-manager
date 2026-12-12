@@ -54,12 +54,21 @@ export async function verifyLoginToken(token: string) {
   if (!record || record.usedAt || record.expiresAt < new Date()) return null;
 
   await db.loginToken.update({ where: { id: record.id }, data: { usedAt: new Date() } });
+  return signInVerifiedEmail(record.email);
+}
 
+/**
+ * Starts a session for an email address that has been proven to belong to this person
+ * (by a one-time emailed link, or by Google). Creates the account on first sign-in.
+ */
+export async function signInVerifiedEmail(rawEmail: string, name = "") {
+  const email = normalizeEmail(rawEmail);
+  const record = { email };
   const isAdmin = adminEmails().includes(record.email);
   const isNew = !(await db.user.findUnique({ where: { email: record.email }, select: { id: true } }));
   const user = await db.user.upsert({
     where: { email: record.email },
-    create: { email: record.email, role: isAdmin ? "ADMIN" : "SUPPORTER" },
+    create: { email: record.email, name: name.slice(0, 120), role: isAdmin ? "ADMIN" : "SUPPORTER" },
     update: isAdmin ? { role: "ADMIN" } : {},
   });
 
