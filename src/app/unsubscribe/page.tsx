@@ -9,6 +9,7 @@ export const metadata = { title: "Unsubscribe" };
 async function unsubscribe(formData: FormData) {
   "use server";
   const token = String(formData.get("token") || "");
+  if (!token) redirect("/unsubscribe");
   await db.user.updateMany({ where: { unsubscribeToken: token }, data: { emailUpdates: false, smsUpdates: false } });
   redirect(`/unsubscribe?token=${encodeURIComponent(token)}&done=1`);
 }

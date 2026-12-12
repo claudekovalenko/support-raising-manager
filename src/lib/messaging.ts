@@ -126,7 +126,7 @@ export async function sendUpdateToSupporters(updateId: string) {
   const settings = await getSettings();
 
   const recipients = await db.user.findMany({
-    where: { status: "ACTIVE", OR: [{ emailUpdates: true }, { smsUpdates: true }] },
+    where: { status: "ACTIVE", approved: true, OR: [{ emailUpdates: true }, { smsUpdates: true }] },
   });
   const already = await db.delivery.findMany({
     where: { updateId, status: { in: ["SENT", "LOGGED"] } },

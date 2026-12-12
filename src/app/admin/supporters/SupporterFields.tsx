@@ -1,7 +1,7 @@
 type S = {
   name?: string; email?: string; phone?: string | null; address?: string | null; source?: string | null;
   tags?: string; notes?: string; status?: string; preferredChannel?: string;
-  emailUpdates?: boolean; smsUpdates?: boolean; signalMember?: boolean;
+  emailUpdates?: boolean; smsUpdates?: boolean; signalMember?: boolean; approved?: boolean;
 };
 
 export function SupporterFields({ s = {}, showEmail = false }: { s?: S; showEmail?: boolean }) {
@@ -55,6 +55,7 @@ export function SupporterFields({ s = {}, showEmail = false }: { s?: S; showEmai
       <fieldset className="flex flex-wrap gap-x-6 gap-y-2">
         <label className="flex items-center gap-2"><input type="checkbox" name="emailUpdates" defaultChecked={s.emailUpdates ?? true} className="h-4 w-4 accent-brand" /> Email updates</label>
         <label className="flex items-center gap-2"><input type="checkbox" name="smsUpdates" defaultChecked={s.smsUpdates ?? false} className="h-4 w-4 accent-brand" /> Text updates</label>
+        <label className="flex items-center gap-2 font-semibold"><input type="checkbox" name="approved" defaultChecked={s.approved ?? true} className="h-4 w-4 accent-brand" /> Approved partner (can read partner updates)</label>
         <label className="flex items-center gap-2"><input type="checkbox" name="signalMember" defaultChecked={s.signalMember ?? false} className="h-4 w-4 accent-brand" /> In Signal group</label>
       </fieldset>
       <div>

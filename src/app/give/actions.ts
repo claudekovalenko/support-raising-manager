@@ -6,6 +6,7 @@ import { getCurrentUser, normalizeEmail, sendLoginLink } from "@/lib/auth";
 import { adminEmails, APP_URL, stripeConfigured } from "@/lib/config";
 import { formatMoney, INTERVAL_LABELS, INTERVALS, parseDollars } from "@/lib/money";
 import { sendEmail } from "@/lib/messaging";
+import { escapeHtml } from "@/lib/markdown";
 import { getSettings } from "@/lib/settings";
 import { createCheckout } from "@/lib/stripe";
 
@@ -71,7 +72,7 @@ export async function give(_prev: GiveState, formData: FormData): Promise<GiveSt
       to: admin,
       subject: `New pledge: ${name} — ${summary}${method === "STRIPE" ? " (awaiting card)" : ""}`,
       text: `${name} <${email}> pledged ${summary} via ${method === "STRIPE" ? "card" : "check/bank"}.\n\n${APP_URL}/admin/supporters/${user.id}`,
-      html: `<p><strong>${name}</strong> &lt;${email}&gt; pledged <strong>${summary}</strong> via ${method === "STRIPE" ? "card" : "check/bank"}.</p><p><a href="${APP_URL}/admin/supporters/${user.id}">Open in dashboard</a></p>`,
+      html: `<p><strong>${escapeHtml(name)}</strong> &lt;${escapeHtml(email)}&gt; pledged <strong>${summary}</strong> via ${method === "STRIPE" ? "card" : "check/bank"}.</p><p><a href="${APP_URL}/admin/supporters/${user.id}">Open in dashboard</a>${user.approved ? "" : " to approve them as a partner"}</p>`,
     });
   }
 

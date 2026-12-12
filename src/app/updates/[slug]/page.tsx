@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { PublicShell } from "@/components/PublicShell";
 import { Photo } from "@/components/Photo";
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { canReadPartnerUpdates, getCurrentUser } from "@/lib/auth";
 import { renderMarkdown } from "@/lib/markdown";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export default async function UpdatePage({ params }: { params: Promise<{ slug: s
   const isAdmin = user?.role === "ADMIN";
   if (!update || (update.status !== "PUBLISHED" && !isAdmin)) notFound();
 
-  const locked = update.visibility === "SUPPORTERS" && !user;
+  const locked = update.visibility === "SUPPORTERS" && !canReadPartnerUpdates(user);
 
   return (
     <PublicShell>
@@ -30,7 +30,9 @@ export default async function UpdatePage({ params }: { params: Promise<{ slug: s
         <h1 className="h-display mb-8">{update.title}</h1>
         {locked ? (
           <div className="card text-center">
-            <p className="mb-4">This update is shared with our ministry partners.</p>
+            <p className="mb-4">
+              {user ? "Thanks for signing in. Partner updates open once your access is approved. You'll get an email when it is." : "This update is shared with our ministry partners."}
+            </p>
             <div className="flex flex-wrap justify-center gap-3">
               <Link href={`/login?next=/updates/${update.slug}`} className="btn-primary">Sign in to read</Link>
               <Link href="/give" className="btn-secondary">Become a partner</Link>

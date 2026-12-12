@@ -18,6 +18,8 @@ model User {
   phone            String?
   role             String    @default("SUPPORTER") // SUPPORTER | ADMIN
   status           String    @default("ACTIVE") // ACTIVE | PAUSED | UNSUBSCRIBED
+  // Partner-only updates are for people you approve. Anyone can sign in with an email, so signing in alone isn't enough.
+  approved         Boolean   @default(false)
   // How they want to be reached
   emailUpdates     Boolean   @default(true)
   smsUpdates       Boolean   @default(false)

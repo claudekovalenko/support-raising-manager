@@ -2,19 +2,20 @@ import Link from "next/link";
 import { PublicShell } from "@/components/PublicShell";
 import { Photo } from "@/components/Photo";
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { canReadPartnerUpdates, getCurrentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Updates" };
 
 export default async function UpdatesPage() {
   const user = await getCurrentUser();
+  const partner = canReadPartnerUpdates(user);
   const updates = await db.update.findMany({
-    where: { status: "PUBLISHED", ...(user ? {} : { visibility: "PUBLIC" }) },
+    where: { status: "PUBLISHED", ...(partner ? {} : { visibility: "PUBLIC" }) },
     orderBy: { weekOf: "desc" },
     include: { photos: { take: 1, orderBy: { createdAt: "asc" } } },
   });
-  const hiddenCount = user ? 0 : await db.update.count({ where: { status: "PUBLISHED", visibility: "SUPPORTERS" } });
+  const hiddenCount = partner ? 0 : await db.update.count({ where: { status: "PUBLISHED", visibility: "SUPPORTERS" } });
 
   return (
     <PublicShell>

@@ -31,10 +31,10 @@ export async function savePhoto(file: File, opts: { caption?: string; updateId?:
 
 export async function readPhoto(fileName: string) {
   if (!/^[\w-]+\.(jpg|png|webp|gif|heic)$/.test(fileName)) return null;
-  const photo = await db.photo.findUnique({ where: { fileName } });
+  const photo = await db.photo.findUnique({ where: { fileName }, include: { update: { select: { visibility: true, status: true } } } });
   if (!photo) return null;
   try {
-    return { data: await readFile(path.join(UPLOAD_DIR, fileName)), mimeType: photo.mimeType };
+    return { data: await readFile(path.join(UPLOAD_DIR, fileName)), mimeType: photo.mimeType, update: photo.update };
   } catch {
     return null;
   }

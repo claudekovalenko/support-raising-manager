@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { normalizeEmail, requireAdmin } from "@/lib/auth";
+import { normalizeEmail, requireAdmin, sendApprovalEmail } from "@/lib/auth";
 import { parseCsv } from "@/lib/csv";
 import { INTERVALS, parseDollars } from "@/lib/money";
 
@@ -23,6 +23,7 @@ function supporterData(f: FormData) {
     emailUpdates: f.get("emailUpdates") === "on",
     smsUpdates: f.get("smsUpdates") === "on" && Boolean(phone),
     signalMember: f.get("signalMember") === "on",
+    approved: f.get("approved") === "on",
   };
 }
 
@@ -45,7 +46,9 @@ export async function createSupporter(formData: FormData) {
 export async function updateSupporter(formData: FormData) {
   await requireAdmin();
   const id = str(formData, "id");
-  await db.user.update({ where: { id }, data: supporterData(formData) });
+  const before = await db.user.findUniqueOrThrow({ where: { id }, select: { approved: true } });
+  const user = await db.user.update({ where: { id }, data: supporterData(formData) });
+  if (!before.approved && user.approved && user.role !== "ADMIN") await sendApprovalEmail(user.email, user.name);
   revalidatePath(`/admin/supporters/${id}`);
   redirect(`/admin/supporters/${id}?notice=saved`);
 }
@@ -146,6 +149,7 @@ export async function importSupporters(formData: FormData) {
       : await db.user.create({
           data: {
             email: normalized,
+            approved: true, // you imported them, so they're your partners
             name,
             phone: row.phone || null,
             address: row.address || null,

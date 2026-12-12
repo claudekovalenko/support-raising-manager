@@ -6,6 +6,7 @@ import { db } from "./db";
 import { randomToken, sha256 } from "./crypto";
 import { adminEmails, APP_URL } from "./config";
 import { createLoginUrl } from "./login-link";
+import { escapeHtml } from "./markdown";
 import { sendEmail } from "./messaging";
 
 const SESSION_COOKIE = "srm_session";
@@ -35,6 +36,18 @@ export async function sendLoginLink(rawEmail: string, next = "/account") {
   });
 }
 
+/** Tells a newly approved partner they're in, with a link that signs them in to the updates. */
+export async function sendApprovalEmail(email: string, name: string) {
+  const url = await createLoginUrl(email, "/updates", 7 * 24 * 60, "UPDATE");
+  const hi = name ? `Hi ${name.split(" ")[0]},` : "Hi friend,";
+  await sendEmail({
+    to: email,
+    subject: "You're in: partner updates are open to you",
+    text: `${hi}\n\nThank you for partnering with me. You can now read the partner updates:\n\n${url}\n\nThis link signs you in and works once within 7 days. After that, sign in at ${APP_URL}/login.`,
+    html: `<p>${escapeHtml(hi)}</p><p>Thank you for partnering with me. You can now read the partner updates.</p><p><a href="${url}" style="display:inline-block;background:#1f4d3a;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">Read the updates</a></p><p style="color:#666;font-size:13px">This link signs you in and works once within 7 days. After that, sign in at ${escapeHtml(APP_URL)}/login.</p>`,
+  });
+}
+
 /** Consumes a login token and starts a session. Returns the user or null. */
 export async function verifyLoginToken(token: string) {
   const record = await db.loginToken.findUnique({ where: { tokenHash: sha256(token) } });
@@ -43,11 +56,24 @@ export async function verifyLoginToken(token: string) {
   await db.loginToken.update({ where: { id: record.id }, data: { usedAt: new Date() } });
 
   const isAdmin = adminEmails().includes(record.email);
+  const isNew = !(await db.user.findUnique({ where: { email: record.email }, select: { id: true } }));
   const user = await db.user.upsert({
     where: { email: record.email },
     create: { email: record.email, role: isAdmin ? "ADMIN" : "SUPPORTER" },
     update: isAdmin ? { role: "ADMIN" } : {},
   });
+
+  if (isNew && !isAdmin) {
+    // Their email is verified, but they aren't a partner yet. Let the admin decide.
+    for (const admin of adminEmails()) {
+      await sendEmail({
+        to: admin,
+        subject: `New sign-in: ${record.email} is waiting for approval`,
+        text: `${record.email} signed in for the first time. They can't read partner updates until you approve them:\n\n${APP_URL}/admin/supporters/${user.id}`,
+        html: `<p>${escapeHtml(record.email)} signed in for the first time. They can't read partner updates until you approve them.</p><p><a href="${APP_URL}/admin/supporters/${user.id}">Review in dashboard</a></p>`,
+      });
+    }
+  }
 
   const sessionToken = randomToken();
   await db.session.create({
@@ -84,6 +110,11 @@ export async function requireUser(next = "/account") {
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(next)}`);
   return user;
+}
+
+/** Who may read partner-only updates and their photos: you, and partners you've approved. */
+export function canReadPartnerUpdates(user: { role: string; approved: boolean } | null | undefined) {
+  return Boolean(user && (user.role === "ADMIN" || user.approved));
 }
 
 export async function requireAdmin() {

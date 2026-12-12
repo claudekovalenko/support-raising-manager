@@ -39,6 +39,15 @@ Each service is optional. Without it, the app still runs.
 
 **Signal:** Signal has no official API for posting to groups. On a published update, **Share…** opens your phone's share sheet with the message ready for Signal, or you can use **Copy message**. Put your group invite link in **Website → Signal** so supporters who pick Signal can join the group themselves.
 
+## Security
+
+- **Partner updates are for approved partners only.** Anyone can sign in with an email address, but a new sign-in can't read partner updates (or their photos) until you tick **Approved partner** on their supporter page. You get an email when someone new signs in, and they get one when you approve them. People you add or import yourself are approved automatically.
+- **Update emails and texts carry only a preview.** The full update stays on the site. Each person's "Read the full update" link is personal, works once, and expires after 14 days. Please ask partners not to forward it.
+- **Signal posts are previews too,** with a link back to the site.
+- Sign-in and session tokens are stored only as hashes. Admin pages, exports and actions all check for an admin. Stripe webhooks are signature-checked.
+- The site sends standard security headers (HSTS, no framing, no-sniff, a strict referrer policy), and private pages are marked `noindex` and `no-store`.
+- After upgrading, run `npm run db:push`. Existing supporters start **unapproved**: approve the ones who should read partner updates.
+
 ## Deploying
 
 The simplest option is a host with a persistent disk, which keeps SQLite and uploaded photos as they are. Examples: [Railway](https://railway.app), [Render](https://render.com), [Fly.io](https://fly.io), or a small VPS.
